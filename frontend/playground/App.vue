@@ -41,9 +41,9 @@
 
     <section v-else class="docs">
       <nav class="tabs sub">
-        <button :class="{ on: doc === 'root' }" @click="doc = 'root'">总览</button>
-        <button :class="{ on: doc === 'vue' }" @click="doc = 'vue'">Vue 组件</button>
-        <button :class="{ on: doc === 'go' }" @click="doc = 'go'">Go 后端</button>
+        <button :class="{ on: doc === 'root' }" @click="doc = 'root'">快速开始</button>
+        <button :class="{ on: doc === 'vue' }" @click="doc = 'vue'">组件参考</button>
+        <button :class="{ on: doc === 'go' }" @click="doc = 'go'">服务端参考</button>
       </nav>
       <article class="md" v-html="rendered"></article>
     </section>
@@ -58,9 +58,7 @@ import { marked } from 'marked'
 import { ShanheCaptcha, captchaClientHeader } from '../src'
 import { installMock, onMockEvent } from './mock'
 import { hl } from './highlight'
-import rootMd from '../../README.md?raw'
-import vueMd from '../README.md?raw'
-import goMd from '../../backend-go/README.md?raw'
+import { quickstart, componentRef, serverRef } from './docs-content'
 
 installMock()
 
@@ -100,7 +98,7 @@ function unesc(s: string): string {
 }
 
 const rendered = computed(() => {
-  const src = doc.value === 'root' ? rootMd : doc.value === 'vue' ? vueMd : goMd
+  const src = doc.value === 'root' ? quickstart : doc.value === 'vue' ? componentRef : serverRef
   const html = marked.parse(src, { async: false }) as string
   return html.replace(/<pre><code(?: class="language-[^"]*")?>([\s\S]*?)<\/code><\/pre>/g, (_m, inner: string) => {
     return `<pre class="code"><code>${hl(unesc(inner))}</code></pre>`
