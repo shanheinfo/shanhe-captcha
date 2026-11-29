@@ -4,6 +4,8 @@
 
 图片在服务端生成，缺口坐标只存在服务端。前端拖动、采集轨迹、解一道 PoW 小题，通过后拿一张绑定客户端的一次性票据，业务接口消费即作废。
 
+在线体验（演示模式，校验在浏览器内模拟）：<https://shanheinfo.github.io/shanhe-captcha/>
+
 ![](docs/sample.png)
 
 ## 功能
@@ -53,7 +55,7 @@ cd ../backend-go
 go run ./example
 ```
 
-打开 <http://127.0.0.1:8090>。示例页走拖动、校验、票据、登录消费的完整流程。带链路观察、轨迹回放、事件流和内嵌文档的展示站在独立项目 shanhe-captcha-demo 维护，不进本仓库。
+打开 <http://127.0.0.1:8090>。示例页走拖动、校验、票据、登录消费的完整流程。不想本地跑就直接开在线体验：<https://shanheinfo.github.io/shanhe-captcha/>。
 
 ## 文档
 
