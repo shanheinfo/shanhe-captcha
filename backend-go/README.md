@@ -5,7 +5,7 @@
 ## 安装
 
 ```bash
-go get github.com/shanheinfo/shanhe-captcha/backend-go@v0.1.1
+go get github.com/shanheinfo/shanhe-captcha/backend-go@v0.1.2
 ```
 
 ## 接进项目

@@ -148,7 +148,7 @@ npm install
 npm run build:demo
 ```
 
-构建结果在 `frontend/demo-dist`，Go 后端的 `example` 读取这个目录。示例页覆盖拖动、校验、票据和登录消费的完整流程。展示站（链路观察、轨迹回放、SSE 事件流、内嵌接入文档）在独立项目 shanhe-captcha-demo 维护，不进本仓库，也不进 npm 包。
+构建结果在 `frontend/demo-dist`，Go 后端的 `example` 读取这个目录。示例页覆盖拖动、校验、票据和登录消费的完整流程。在线体验（演示模式）：<https://shanheinfo.github.io/shanhe-captcha/>。
 
 开发模式：
 
@@ -162,14 +162,6 @@ npm run dev  # 5173，代理 /captcha 和 /api 到 127.0.0.1:8090
 npm run typecheck
 npm run build
 npm run build:demo
-```
-
-## 发布
-
-```bash
-cd frontend
-npm pack
-npm publish --access public
 ```
 
 ## 协议
