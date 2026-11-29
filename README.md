@@ -26,6 +26,22 @@
 | `backend-rust/` | Rust 后端，计划中 |
 | `docs/` | 文档截图 |
 
+## 装进自己项目
+
+前端组件：
+
+```bash
+npm i shanhe-captcha-vue
+```
+
+Go 后端：
+
+```bash
+go get github.com/shanheinfo/shanhe-captcha/backend-go@v0.1.2
+```
+
+组件属性、事件和文案覆盖见 [Vue 组件](frontend/README.md)；挂载、配置和票据消费见 [Go 后端](backend-go/README.md)。
+
 ## 跑起来
 
 ```bash

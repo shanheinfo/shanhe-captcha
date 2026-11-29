@@ -164,14 +164,6 @@ npm run build
 npm run build:demo
 ```
 
-## 发布
-
-```bash
-cd frontend
-npm pack
-npm publish --access public
-```
-
 ## 协议
 
 MIT
