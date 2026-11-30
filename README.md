@@ -1,6 +1,6 @@
 # 山河验证码
 
-滑块验证码。前端 Vue 3，后端 Go（标准库，零第三方依赖），Rust 后端计划中。
+滑块验证码。前端 Vue 3，后端 Go 与 Rust 双实现，都是零第三方依赖。
 
 图片在服务端生成，缺口坐标只存在服务端。前端拖动、采集轨迹、解一道 PoW 小题，通过后拿一张绑定客户端的一次性票据，业务接口消费即作废。
 
@@ -25,7 +25,7 @@
 | --- | --- |
 | `frontend/` | Vue 3 组件、示例页和 npm 包 |
 | `backend-go/` | Go 后端，独立模块 |
-| `backend-rust/` | Rust 后端，计划中 |
+| `backend-rust/` | Rust 后端，独立 crate |
 | `docs/` | 文档截图 |
 
 ## 装进自己项目
@@ -42,7 +42,13 @@ Go 后端：
 go get github.com/shanheinfo/shanhe-captcha/backend-go@v0.1.2
 ```
 
-组件属性、事件和文案覆盖见 [Vue 组件](frontend/README.md)；挂载、配置和票据消费见 [Go 后端](backend-go/README.md)。
+Rust 后端：
+
+```bash
+cargo add shanhe-captcha --git https://github.com/shanheinfo/shanhe-captcha
+```
+
+组件属性、事件和文案覆盖见 [Vue 组件](frontend/README.md)；挂载、配置和票据消费见 [Go 后端](backend-go/README.md) 与 [Rust 后端](backend-rust/README.md)。
 
 ## 跑起来
 
@@ -57,9 +63,19 @@ go run ./example
 
 打开 <http://127.0.0.1:8090>。示例页走拖动、校验、票据、登录消费的完整流程。不想本地跑就直接开在线体验：<https://shanheinfo.github.io/shanhe-captcha/>。
 
+Rust 版示例：
+
+```bash
+cd backend-rust
+cargo run --example server
+```
+
+打开 <http://127.0.0.1:8091>，同一套演示站接 Rust 后端。
+
 ## 文档
 
 - [Go 后端](backend-go/README.md)：接口、配置、部署形态、存储与限流扩展
+- [Rust 后端](backend-rust/README.md)：框架接入、配置、与 Go 版的差异
 - [Vue 组件](frontend/README.md)：属性、事件、主题变量、文案
 
 ## 协议
