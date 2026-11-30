@@ -6,8 +6,6 @@
       <a class="gh" href="https://github.com/shanheinfo/shanhe-captcha" target="_blank" rel="noopener">GitHub ↗</a>
     </header>
 
-    <p class="note">本页的校验在浏览器内模拟，用来体验交互和看接入文档；真实校验由 Go 服务端完成，缺口坐标不出服务端。</p>
-
     <nav class="tabs">
       <button :class="{ on: tab === 'play' }" @click="tab = 'play'">交互体验</button>
       <button :class="{ on: tab === 'docs' }" @click="tab = 'docs'">接入文档</button>
@@ -113,7 +111,6 @@ const rendered = computed(() => {
 .brand .sub { font-size: 14px; font-weight: 400; color: #69727f; margin-left: 6px; }
 .badge { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
 .gh { margin-left: auto; color: #2563eb; text-decoration: none; font-size: 14px; }
-.note { margin: 14px 0 18px; padding: 10px 14px; background: #f0f6ff; border: 1px solid #dbeafe; border-radius: 8px; color: #3b5b8c; font-size: 13px; }
 .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
 .tabs button { border: 1px solid #e3e8ef; background: #fff; border-radius: 999px; padding: 6px 18px; font-size: 14px; color: #4b5563; cursor: pointer; }
 .tabs button.on { background: #1f2733; border-color: #1f2733; color: #fff; }

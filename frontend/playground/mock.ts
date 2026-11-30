@@ -1,4 +1,5 @@
 // 浏览器内模拟后端：参数与判定口径对齐 backend-go 的 DefaultConfig，
+// 画面风格对照真实生成器：雾化水彩背景、不规则圆角多边形缺口、半透明灰罩。
 // 只供 Pages 体验页使用，真实部署请接 Go 后端。
 import type { Challenge, VerifyPayload, VerifyResponse } from '../src/types'
 
@@ -7,6 +8,7 @@ const H = 160
 const PIECE = 48
 const TOL = 4
 const TICKET_TTL = 60_000
+const M = 4
 
 interface Slot {
   expect: number
@@ -37,33 +39,48 @@ function clientOf(init?: RequestInit): string {
   return new Headers(init?.headers).get('X-Captcha-Client') ?? ''
 }
 
-function puzzlePath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  const t = w * 0.2
+type Pt = [number, number]
+
+function blobVerts(w: number, h: number): Pt[] {
+  const n = 6 + Math.floor(Math.random() * 3)
+  const pts: Pt[] = []
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n + Math.random() * 0.3
+    const r = 0.78 + Math.random() * 0.26
+    pts.push([w / 2 + Math.cos(a) * (w / 2) * r, h / 2 + Math.sin(a) * (h / 2) * r])
+  }
+  return pts
+}
+
+function traceBlob(ctx: CanvasRenderingContext2D, pts: Pt[], x: number, y: number) {
+  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const p = pts.map(([px, py]) => [px + x, py + y] as Pt)
   ctx.beginPath()
-  ctx.moveTo(x, y)
-  ctx.lineTo(x + w * 0.35, y)
-  ctx.arc(x + w * 0.5, y, t, Math.PI, 0, false)
-  ctx.lineTo(x + w, y)
-  ctx.lineTo(x + w, y + h * 0.35)
-  ctx.arc(x + w, y + h * 0.5, t, -Math.PI / 2, Math.PI / 2, false)
-  ctx.lineTo(x + w, y + h)
-  ctx.lineTo(x, y + h)
+  const start = mid(p[p.length - 1], p[0])
+  ctx.moveTo(start[0], start[1])
+  for (let i = 0; i < p.length; i++) {
+    const m = mid(p[i], p[(i + 1) % p.length])
+    ctx.quadraticCurveTo(p[i][0], p[i][1], m[0], m[1])
+  }
   ctx.closePath()
-  return t
+}
+
+function bounds(pts: Pt[]) {
+  const xs = pts.map((p) => p[0])
+  const ys = pts.map((p) => p[1])
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) }
 }
 
 function paintBackground(ctx: CanvasRenderingContext2D) {
   const hue = Math.floor(Math.random() * 360)
-  const g = ctx.createLinearGradient(0, 0, W, H)
-  g.addColorStop(0, `hsl(${hue} 42% 58%)`)
-  g.addColorStop(0.55, `hsl(${(hue + 45) % 360} 46% 46%)`)
-  g.addColorStop(1, `hsl(${(hue + 90) % 360} 40% 34%)`)
-  ctx.fillStyle = g
+  ctx.fillStyle = `hsl(${hue} 30% 66%)`
   ctx.fillRect(0, 0, W, H)
-  for (let i = 0; i < 10; i++) {
-    const r = 18 + Math.random() * 46
+  ctx.save()
+  ctx.filter = 'blur(7px)'
+  for (let i = 0; i < 9; i++) {
+    const r = 34 + Math.random() * 60
     const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
-    rg.addColorStop(0, `hsla(${(hue + i * 36) % 360} 55% ${40 + (i % 4) * 12}% / 0.5)`)
+    rg.addColorStop(0, `hsla(${(hue + (i % 3) * 40 - 40 + 360) % 360} 34% ${52 + (i % 4) * 9}% / 0.55)`)
     rg.addColorStop(1, 'hsla(0 0% 0% / 0)')
     ctx.save()
     ctx.translate(Math.random() * W, Math.random() * H)
@@ -73,21 +90,16 @@ function paintBackground(ctx: CanvasRenderingContext2D) {
     ctx.fill()
     ctx.restore()
   }
-  // 细噪点，接近真实生成图的颗粒感。
+  ctx.restore()
   const img = ctx.getImageData(0, 0, W, H)
   const d = img.data
   for (let i = 0; i < d.length; i += 4) {
-    const n = (Math.random() - 0.5) * 14
+    const n = (Math.random() - 0.5) * 10
     d[i] += n
     d[i + 1] += n
     d[i + 2] += n
   }
   ctx.putImageData(img, 0, 0)
-  const v = ctx.createRadialGradient(W / 2, H / 2, H / 3, W / 2, H / 2, W * 0.75)
-  v.addColorStop(0, 'rgba(0,0,0,0)')
-  v.addColorStop(1, 'rgba(10,14,20,0.35)')
-  ctx.fillStyle = v
-  ctx.fillRect(0, 0, W, H)
 }
 
 function makePuzzle(client: string): Challenge {
@@ -101,45 +113,64 @@ function makePuzzle(client: string): Challenge {
   clean.height = H
   clean.getContext('2d')!.drawImage(bg, 0, 0)
 
-  const t = PIECE * 0.2
   const targetX = 80 + Math.floor(Math.random() * (W - PIECE - 100))
   const targetY = 20 + Math.floor(Math.random() * (H - PIECE - 40))
+  const targetVerts = blobVerts(PIECE, PIECE)
   // 与真实一致：3 个假缺口，第一个与真缺口同排。
-  const holes: Array<[number, number]> = [[targetX, targetY]]
-  const sameRowX = targetX < W / 2 ? targetX + PIECE + 30 + Math.floor(Math.random() * 40) : targetX - PIECE - 30 - Math.floor(Math.random() * 40)
-  holes.push([Math.max(8, Math.min(W - PIECE - 8, sameRowX)), targetY])
+  const holes: Array<{ x: number; y: number; pts: Pt[] }> = [{ x: targetX, y: targetY, pts: targetVerts }]
+  const sameRowX = targetX < W / 2 ? targetX + PIECE + 26 + Math.floor(Math.random() * 36) : targetX - PIECE - 26 - Math.floor(Math.random() * 36)
+  holes.push({ x: Math.max(8, Math.min(W - PIECE - 8, sameRowX)), y: targetY, pts: blobVerts(PIECE, PIECE) })
   while (holes.length < 4) {
     const x = 8 + Math.floor(Math.random() * (W - PIECE - 16))
     const y = 8 + Math.floor(Math.random() * (H - PIECE - 16))
-    if (holes.every(([hx, hy]) => Math.abs(hx - x) > PIECE + 12 || Math.abs(hy - y) > PIECE + 12)) holes.push([x, y])
+    if (holes.every((h) => Math.abs(h.x - x) > PIECE + 10 || Math.abs(h.y - y) > PIECE + 10)) {
+      holes.push({ x, y, pts: blobVerts(PIECE, PIECE) })
+    }
   }
-  for (const [x, y] of holes) {
-    puzzlePath(ctx, x, y, PIECE, PIECE)
-    ctx.fillStyle = 'rgba(14, 19, 27, 0.82)'
+  for (const h of holes) {
+    traceBlob(ctx, h.pts, h.x, h.y)
+    ctx.fillStyle = 'rgba(122, 117, 108, 0.62)'
     ctx.fill()
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'
-    ctx.lineWidth = 1.2
+    ctx.strokeStyle = 'rgba(58, 58, 58, 0.35)'
+    ctx.lineWidth = 1
+    ctx.stroke()
+  }
+  // 真实图上的细划痕。
+  for (let i = 0; i < 3; i++) {
+    const h = holes[Math.floor(Math.random() * holes.length)]
+    const a = Math.random() * Math.PI
+    const len = 40 + Math.random() * 50
+    const cx = h.x + PIECE / 2
+    const cy = h.y + PIECE / 2
+    ctx.strokeStyle = `hsla(${Math.floor(Math.random() * 360)} 60% 55% / 0.55)`
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(cx - Math.cos(a) * len / 2, cy - Math.sin(a) * len / 2)
+    ctx.lineTo(cx + Math.cos(a) * len / 2, cy + Math.sin(a) * len / 2)
     ctx.stroke()
   }
 
+  const b = bounds(targetVerts)
   const piece = document.createElement('canvas')
-  piece.width = PIECE + 2 * t
-  piece.height = PIECE + 2 * t
+  piece.width = Math.ceil(b.maxX - b.minX) + 2 * M
+  piece.height = Math.ceil(b.maxY - b.minY) + 2 * M
   const pctx = piece.getContext('2d')!
-  puzzlePath(pctx, t, t, PIECE, PIECE)
+  traceBlob(pctx, targetVerts, M - b.minX, M - b.minY)
   pctx.save()
   pctx.clip()
-  // 下发碎片带轻微模糊和色偏，不能直接当模板匹配。
-  pctx.filter = 'blur(0.6px) saturate(1.12) hue-rotate(6deg)'
-  pctx.drawImage(clean, t - targetX, t - targetY)
+  pctx.filter = 'blur(0.7px) saturate(0.85) brightness(1.06)'
+  pctx.drawImage(clean, M - b.minX - targetX, M - b.minY - targetY)
+  pctx.filter = 'none'
+  pctx.fillStyle = 'rgba(255, 255, 255, 0.18)'
+  pctx.fillRect(0, 0, piece.width, piece.height)
   pctx.restore()
-  puzzlePath(pctx, t, t, PIECE, PIECE)
-  pctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'
-  pctx.lineWidth = 1.2
+  traceBlob(pctx, targetVerts, M - b.minX, M - b.minY)
+  pctx.strokeStyle = 'rgba(70, 70, 70, 0.3)'
+  pctx.lineWidth = 1
   pctx.stroke()
 
   const id = rid()
-  slots.set(id, { expect: targetX + t, mode: 'puzzle', client, born: Date.now(), used: false })
+  slots.set(id, { expect: targetX, mode: 'puzzle', client, born: Date.now(), used: false })
   document.documentElement.dataset.mockTarget = String(targetX)
   log(`GET /captcha/challenge → ${id.slice(0, 8)}（puzzle，3 个假缺口）`)
   return {
@@ -149,8 +180,8 @@ function makePuzzle(client: string): Challenge {
     piece: piece.toDataURL('image/png'),
     width: W,
     height: H,
-    pieceX: -t,
-    pieceY: targetY - t,
+    pieceX: -M,
+    pieceY: targetY - M,
     pieceWidth: piece.width,
     pieceHeight: piece.height,
     decoys: 3,
