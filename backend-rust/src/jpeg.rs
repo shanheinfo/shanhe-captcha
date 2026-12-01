@@ -259,11 +259,16 @@ pub fn encode_jpeg(rgba: &[u8], w: usize, h: usize, quality: u32) -> Vec<u8> {
 
     let mut out = vec![0xff, 0xd8];
     marker(&mut out, 0xe0, b"JFIF\0\x01\x01\0\0\x01\0\x01\0\0");
+    // DQT  payload 必须按 zigzag 序存放，解码端按同一序还原自然序。
     let mut dqt = vec![0u8];
-    dqt.extend_from_slice(&ql);
+    for i in 0..64 {
+        dqt.push(ql[ZIGZAG[i]]);
+    }
     marker(&mut out, 0xdb, &dqt);
     let mut dqt = vec![1u8];
-    dqt.extend_from_slice(&qc);
+    for i in 0..64 {
+        dqt.push(qc[ZIGZAG[i]]);
+    }
     marker(&mut out, 0xdb, &dqt);
     let sof = vec![
         8,
@@ -332,6 +337,26 @@ pub fn jpeg_data_uri(rgba: &[u8], w: usize, h: usize, quality: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dqt_in_zigzag_order() {
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        for i in (0..rgba.len()).step_by(4) {
+            rgba[i] = 120;
+            rgba[i + 1] = 90;
+            rgba[i + 2] = 160;
+            rgba[i + 3] = 255;
+        }
+        let jpg = encode_jpeg(&rgba, 16, 16, 82);
+        let pos = jpg.windows(2).position(|w| w == [0xff, 0xdb]).expect("DQT marker");
+        let len = u16::from_be_bytes([jpg[pos + 2], jpg[pos + 3]]) as usize;
+        let payload = &jpg[pos + 4..pos + 2 + len];
+        assert_eq!(payload[0], 0);
+        let ql = scaled_quant(&Q_LUM, 82);
+        for i in 0..64 {
+            assert_eq!(payload[1 + i], ql[ZIGZAG[i]], "DQT 必须按 zigzag 序写入");
+        }
+    }
 
     #[test]
     fn encodes_small() {
